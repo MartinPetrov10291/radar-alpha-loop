@@ -1,0 +1,33 @@
+{
+  "name": "radar-alpha-loop",
+  "version": "1.0.0",
+  "description": "24/7 autonomous trading & B2B data poller CLI for Solana RugCheck, Polymarket-Kalshi Arbitrage, Crypto Regime & Bulk Email/KYB via RadarBG x402 / Prepaid API.",
+  "type": "module",
+  "bin": {
+    "radar-alpha-loop": "./cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "x402",
+    "solana",
+    "rugcheck",
+    "polymarket",
+    "kalshi",
+    "arbitrage",
+    "trading-bot",
+    "mcp",
+    "apify",
+    "usdc",
+    "poller",
+    "crypto-bot"
+  ],
+  "homepage": "https://radarbg.com/static/reports/radar-alpha-loop/index.html",
+  "author": "RadarBG <hello@radarbg.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
