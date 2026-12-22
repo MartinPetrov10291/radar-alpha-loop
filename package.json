@@ -1,7 +1,7 @@
 {
   "name": "radar-alpha-loop",
-  "version": "1.0.0",
-  "description": "24/7 autonomous trading & B2B data poller CLI for Solana RugCheck, Polymarket-Kalshi Arbitrage, Crypto Regime & Bulk Email/KYB via RadarBG x402 / Prepaid API.",
+  "version": "1.1.0",
+  "description": "24/7 autonomous trading, scraping & B2B data poller CLI: Firecrawl Killer (bulk Web-to-Markdown), Solana RugCheck, Polymarket-Kalshi Arb, ComplyAdvantage KYB/Sanctions, Bulk Email Auth & 45-Country Landed Cost.",
   "type": "module",
   "bin": {
     "radar-alpha-loop": "./cli.mjs"
@@ -17,14 +17,20 @@
     "polymarket",
     "kalshi",
     "arbitrage",
-    "trading-bot",
+    "firecrawl-alternative",
+    "web-to-markdown",
+    "kyb",
+    "sanctions",
     "mcp",
     "apify",
     "usdc",
-    "poller",
-    "crypto-bot"
+    "poller"
   ],
   "homepage": "https://radarbg.com/static/reports/radar-alpha-loop/index.html",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MartinPetrov10291/radar-alpha-loop.git"
+  },
   "author": "RadarBG <hello@radarbg.com>",
   "license": "MIT",
   "engines": {

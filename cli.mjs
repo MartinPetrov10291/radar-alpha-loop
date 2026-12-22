@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * radar-alpha-loop — 24/7 Autonomous Poller CLI for Proven RadarBG x402 / API Feeds.
+ * radar-alpha-loop v1.1.0 — 24/7 Autonomous Poller & Competitor-Killer CLI.
  *
- * Modes:
- *   arb      -> Polymarket vs Kalshi live arbitrage spreads
- *   rugcheck -> Solana SPL token RugCheck & liquidity safety
- *   regime   -> Crypto Fear & Greed + market regime
- *   email    -> Bulk B2B email auth (SPF/DMARC/DKIM/MX) audit
+ * Modes (25-95% cheaper than Birdeye, Firecrawl, Hunter, ComplyAdvantage & Zonos):
+ *   arb      -> Polymarket vs Kalshi live arbitrage spreads ($0.015)
+ *   rugcheck -> Solana SPL token RugCheck & liquidity safety ($0.004)
+ *   regime   -> Crypto Fear & Greed + BTC/ETH/SOL regime ($0.002)
+ *   crawl    -> Bulk Web-to-Markdown (up to 10 URLs/call — Firecrawl killer, $0.04)
+ *   email    -> Bulk B2B Email Auth SPF/DMARC/DKIM (Hunter/ZeroBounce killer, $0.05)
+ *   kyb      -> OFAC/EU/UK Sanctions + GLEIF LEI KYB dossier (ComplyAdvantage killer, $0.095)
+ *   landed   -> 45-Country Duty/VAT Landed Cost (Zonos/Avalara killer, $0.004)
  *
  * Zero dependencies (Node 18+ built-in fetch). Auto-mints a free 100-call trial key
  * if RADAR_API_KEY is not set. Upgrade anytime at https://radarbg.com/pay-usdc
@@ -37,6 +40,14 @@ const MODES = {
     x402Usd: "$0.002",
     buildBody: () => ({}),
   },
+  crawl: {
+    slug: "bulk-url-markdown-extract",
+    label: "Bulk Web-to-Markdown Extractor (Firecrawl Killer)",
+    x402Usd: "$0.04/10 URLs",
+    buildBody: (opts) => ({
+      urls: (opts.urls || "https://example.com").split(",").map((s) => s.trim()).filter(Boolean),
+    }),
+  },
   email: {
     slug: "bulk-email-auth-audit",
     label: "Bulk B2B Email Auth (SPF/DMARC/DKIM) Audit",
@@ -45,10 +56,28 @@ const MODES = {
       domains: (opts.domains || "stripe.com,openai.com").split(",").map((s) => s.trim()).filter(Boolean),
     }),
   },
+  kyb: {
+    slug: "desk-sanctions-aml-kyb-compliance-dossier",
+    label: "Sanctions + GLEIF LEI KYB Dossier (ComplyAdvantage Killer)",
+    x402Usd: "$0.095",
+    buildBody: (opts) => ({ company: opts.name || "Stripe Inc", domain: opts.domain || "stripe.com" }),
+  },
+  landed: {
+    slug: "ecommerce-global-landed-cost-calculator",
+    label: "45-Country Duty & VAT Landed Cost (Zonos Killer)",
+    x402Usd: "$0.004",
+    buildBody: (opts) => ({
+      origin: opts.origin || "CN",
+      destination: opts.dest || "DE",
+      value: Number(opts.value || 120),
+      shipping: Number(opts.shipping || 15),
+      currency: "USD",
+    }),
+  },
 };
 
 function parseArgs(argv) {
-  const opts = { mode: "arb", interval: 0, once: false, json: false, ref: "npm-radar-alpha-loop" };
+  const opts = { mode: "arb", interval: 0, once: false, json: false, ref: "npm-radar-alpha-loop-110" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
@@ -58,7 +87,15 @@ function parseArgs(argv) {
     else if (a === "--interval" && argv[i + 1]) opts.interval = Number(argv[++i]);
     else if (a === "--mint" && argv[i + 1]) opts.mint = argv[++i];
     else if (a === "--query" && argv[i + 1]) opts.query = argv[++i];
+    else if (a === "--urls" && argv[i + 1]) opts.urls = argv[++i];
     else if (a === "--domains" && argv[i + 1]) opts.domains = argv[++i];
+    else if (a === "--name" && argv[i + 1]) opts.name = argv[++i];
+    else if (a === "--domain" && argv[i + 1]) opts.domain = argv[++i];
+    else if (a === "--origin" && argv[i + 1]) opts.origin = argv[++i];
+    else if (a === "--dest" && argv[i + 1]) opts.dest = argv[++i];
+    else if (a === "--value" && argv[i + 1]) opts.value = argv[++i];
+    else if (a === "--shipping" && argv[i + 1]) opts.shipping = argv[++i];
+    else if (a === "--category" && argv[i + 1]) opts.category = argv[++i];
     else if (a === "--limit" && argv[i + 1]) opts.limit = argv[++i];
     else if (a === "--webhook" && argv[i + 1]) opts.webhook = argv[++i];
     else if (a === "--key" && argv[i + 1]) opts.key = argv[++i];
@@ -67,30 +104,24 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  console.log(`radar-alpha-loop — 24/7 Solana RugCheck, Polymarket Arb & B2B Poller
+  console.log(`radar-alpha-loop v1.1.0 — 24/7 Trading, Scraping & B2B Competitor-Killer CLI
 
 Usage:
   npx radar-alpha-loop --mode arb --once
   npx radar-alpha-loop --mode rugcheck --mint <SOL_MINT> --interval 300 --webhook <URL>
-  npx radar-alpha-loop --mode regime --interval 600
+  npx radar-alpha-loop --mode crawl --urls https://example.com,https://stripe.com --once
   npx radar-alpha-loop --mode email --domains stripe.com,cloudflare.com --once
+  npx radar-alpha-loop --mode kyb --name "Stripe Inc" --domain stripe.com --once
+  npx radar-alpha-loop --mode landed --origin CN --dest DE --value 120 --once
 
-Options:
-  --mode <arb|rugcheck|regime|email>   Feed to poll (default: arb)
-  --interval <seconds>                 Repeat every N seconds (0 = run once)
-  --once                               Run a single poll and exit
-  --mint <address>                     Solana SPL mint address (for rugcheck)
-  --query <keyword>                    Market keyword (for arb, default: bitcoin)
-  --domains <d1,d2,...>                Comma-separated domains (for email)
-  --webhook <url>                      Discord / Slack / generic JSON webhook URL
-  --key <rk_...>                       Radar API key (or env RADAR_API_KEY; auto-mints 100 free calls if omitted)
-  --json                               Emit raw JSON lines (for piping / jq)
+Modes:
+  arb | rugcheck | regime | crawl | email | kyb | landed
 
 Upgrade / Unlimited 24/7 Loops:
   Card/Stripe Pass ($5 / $19 / $49):   https://radarbg.com/pass
-  USDC Prepaid Pass (instant key):     https://radarbg.com/pay-usdc?ref=npm-radar-alpha-loop
+  USDC Prepaid Pass (instant key):     https://radarbg.com/pay-usdc?ref=npm-radar-alpha-loop-110
   x402 Pay-Per-Call (5-chain USDC):    https://radarbg.com/x402
-  Apify Standby MCP (Apify credits):   https://apify.com/Martin10291/radar-crypto-polymarket-mcp
+  Apify Standby MCP (Apify credits):   https://apify.com/Martin10291
 `);
 }
 
@@ -108,7 +139,7 @@ async function getApiKey(explicitKey, ref) {
   console.error("[radar-alpha-loop] No RADAR_API_KEY set — minting instant free 100-call trial key...");
   const r = await fetch(`${BASE}/api/trial-key`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": "radar-alpha-loop/1.0.0" },
+    headers: { "Content-Type": "application/json", "User-Agent": "radar-alpha-loop/1.1.0" },
     body: JSON.stringify({ ref }),
   });
   const d = await r.json();
@@ -148,7 +179,7 @@ async function pollOnce(modeDef, modeName, apiKey, opts) {
     headers: {
       "Content-Type": "application/json",
       "X-API-Key": apiKey,
-      "User-Agent": "radar-alpha-loop/1.0.0",
+      "User-Agent": "radar-alpha-loop/1.1.0",
     },
     body: JSON.stringify(reqBody),
   });
@@ -165,7 +196,7 @@ async function pollOnce(modeDef, modeName, apiKey, opts) {
     console.error(`  • $5 Trial Pass (2,500 calls) / $19 Pro (25,000 calls): ${BASE}/pay-usdc?ref=${opts.ref}`);
     console.error(`  • Card / Stripe Pass: ${BASE}/pass`);
     console.error(`  • Direct x402 USDC (${modeDef.x402Usd}/call, no key): ${BASE}/x402/${modeDef.slug}`);
-    console.error(`  • Apify Standby MCP: https://apify.com/Martin10291/radar-crypto-polymarket-mcp\n`);
+    console.error(`  • Apify Standby MCP: https://apify.com/Martin10291\n`);
     return { ok: false, status: r.status, data };
   }
   if (!r.ok) {
